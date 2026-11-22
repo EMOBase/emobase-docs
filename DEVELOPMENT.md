@@ -7,6 +7,19 @@ explains how to replace one or more images with local builds.
 Portal, Keycloak and species use `localhost` over plain HTTP on ports `9080`
 (portal), `8181` (Keycloak) and `9090` (species).
 
+## Install the CLI
+
+Install the [`emobase` CLI](https://github.com/EMOBase/emobase-cli), plus
+Docker with Compose v2, `git` and `python3`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/EMOBase/emobase-cli/main/install.sh | sh
+emobase --version
+```
+
+For pinned versions or source builds, see
+[`INSTALL.md`](https://github.com/EMOBase/emobase-cli/blob/main/INSTALL.md).
+
 ## Start the stack
 
 From an empty workspace directory:
