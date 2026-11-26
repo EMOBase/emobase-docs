@@ -114,11 +114,11 @@ cd portal
 docker compose up -d genomicsservice genomicsworker-1 genomicsworker-2
 docker compose --profile update run --rm migrate-genomics-db
 docker compose --profile update run --rm migrate-genomics-es
-```
 
-The same image also runs `setup-jbrowse2-web`; rerun it with
-`docker compose --profile setup run --rm setup-jbrowse2-web` if you changed the
-JBrowse2 setup.
+# Optional: only if you changed the JBrowse2 setup. This is a no-op when
+# /web/index.html already exists.
+docker compose --profile setup run --rm setup-jbrowse2-web
+```
 
 #### Portal UI
 
