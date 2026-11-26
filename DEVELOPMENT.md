@@ -160,11 +160,12 @@ recipes.
 
 To return an image to its Compose default, run `emobase image reset genomics`
 (or `portal-web`, or `species-web --only Tcas`), then `emobase up --only portal`
-(or `emobase up --only Tcas`). `emobase image` shows which values are overrides and
-which come from the Compose default. While a local tag is set, `emobase update`
-tries to pull it and fails; use `emobase up` or the compose commands instead.
-`emobase status` and `emobase doctor` see the locally built containers either
-way.
+(or `emobase up --only Tcas`). To clear every local image override after a
+development session, run `emobase image reset --all`, then `emobase up`.
+`emobase image` shows which values are overrides and which come from the Compose
+default. While a local tag is set, `emobase update` tries to pull it and fails;
+use `emobase up` or the compose commands instead. `emobase status` and
+`emobase doctor` see the locally built containers either way.
 
 ## Notes
 
