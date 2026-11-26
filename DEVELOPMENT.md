@@ -81,22 +81,36 @@ working on and keep the rest from `ghcr.io`.
 The pattern is the same for every image; only the source checkout, variable and
 affected services differ.
 
+### Inspect the current images
+
+From the workspace root, `emobase image` shows the effective image for the
+portal and each species. `emobase image --all` also lists the supporting species
+service images.
+
+```bash
+emobase image
+emobase image --all
+```
+
 ### Replace one image
 
-Run each recipe from the workspace root. Build the image, set the variable,
-then recreate the services that use it.
+Run each recipe from the workspace root. Build the image, pin it with
+`emobase image set`, then recreate the services that use it.
 
 #### Genomics
 
 ```bash
 cd emobase-genomics
 docker build -t emobase-genomics:local .
+cd ..
+
+emobase image set genomics emobase-genomics:local
 ```
 
-Set `EMOBASE_GENOMICS_IMAGE=emobase-genomics:local` in `portal/.env`, then:
+Then recreate the services that use it:
 
 ```bash
-cd ../portal
+cd portal
 docker compose up -d genomicsservice genomicsworker-1 genomicsworker-2
 docker compose --profile update run --rm migrate-genomics-db
 docker compose --profile update run --rm migrate-genomics-es
@@ -111,12 +125,15 @@ JBrowse2 setup.
 ```bash
 cd emobase-portal-web
 docker build -t emobase-portal-web:local .
+cd ..
+
+emobase image set portal-web emobase-portal-web:local
 ```
 
-Set `EMOBASE_PORTAL_WEB_IMAGE=emobase-portal-web:local` in `portal/.env`, then:
+Then recreate the service that uses it:
 
 ```bash
-cd ../portal
+cd portal
 docker compose up -d fe
 ```
 
@@ -125,12 +142,15 @@ docker compose up -d fe
 ```bash
 cd emobase-web
 docker build -t emobase-web:local .
+cd ..
+
+emobase image set species-web emobase-web:local --only Tcas
 ```
 
-Set `EMOBASE_WEB_IMAGE=emobase-web:local` in `Tcas/.env`, then:
+Then recreate the service that uses it:
 
 ```bash
-cd ../Tcas
+cd Tcas
 docker compose up -d fe
 ```
 
@@ -138,11 +158,13 @@ Rebuild the image and rerun the matching `docker compose up -d` command after a
 source change. To replace both portal images, run the genomics and portal UI
 recipes.
 
-To return an image to the published version, remove its variable from `.env`
-and run `emobase up --only portal` (or `emobase up --only Tcas`). While a local
-tag is set, `emobase update` tries to pull it and fails; use `emobase up` or the
-compose commands instead. `emobase status` and `emobase doctor` see the locally
-built containers either way.
+To return an image to its Compose default, run `emobase image reset genomics`
+(or `portal-web`, or `species-web --only Tcas`), then `emobase up --only portal`
+(or `emobase up --only Tcas`). `emobase image` shows which values are overrides and
+which come from the Compose default. While a local tag is set, `emobase update`
+tries to pull it and fails; use `emobase up` or the compose commands instead.
+`emobase status` and `emobase doctor` see the locally built containers either
+way.
 
 ## Notes
 
