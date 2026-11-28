@@ -112,42 +112,38 @@ into the species checkout.
 
 #### 1. Create a realm for the species on the portal
 
-For a realm used only by this species:
+Use the CLI on the portal host:
 
 ```bash
-cd portal
-./scripts/create-realm.sh \
-  --realm emobase-tcas \
-  --origin https://tcas.example.org \
-  --client-id emobase-tcas-client
+emobase keycloak realm create --species Tcas
 ```
 
-`--origin` must be the exact browser origin of the species site (scheme and
-host, no path). It becomes the client's redirect and web origin. The script
-creates the realm, a confidential client and a `coco` seed user, and prints:
+It asks for the realm, species origin and client ID, using these defaults:
 
 ```text
-Client secret: <KEYCLOAK_CLIENT_SECRET>
-Seed user:     coco / <COCO_PASSWORD>
+Realm:          emobase-tcas
+Species origin: the species PUBLIC_SERVER if its checkout exists, else
+                https://tcas.<portal host>
+Client ID:      emobase-tcas-client
 ```
 
-Keep both values for the next step.
+The client secret and `coco` password are generated and printed in the block
+for the species `.env`; they are not prompted.
 
-To reuse the portal realm instead of a new one, add the species origin to the
-existing `emobase-portal-client`, keeping its current secret and seed password:
+To reuse the portal realm instead of creating a new one, add the species origin
+to the existing client:
 
 ```bash
-./scripts/create-realm.sh \
+emobase keycloak realm add-origin \
   --realm emobase-portal \
-  --origin https://tcas.example.org \
   --client-id emobase-portal-client \
-  --client-secret "$(grep '^KEYCLOAK_CLIENT_SECRET=' .env | cut -d= -f2-)" \
-  --coco-username "$(grep '^COCO_USERNAME=' .env | cut -d= -f2-)" \
-  --coco-password "$(grep '^COCO_PASSWORD=' .env | cut -d= -f2-)" \
-  --keep-password
+  --origin https://tcas.example.org
 ```
 
 Then use the portal realm, client, secret and `coco` password for the species.
+
+The lower-level `portal/scripts/create-realm.sh` and the Keycloak admin UI
+remain available for the portal maintainer.
 
 #### 2. Create the species with the realm credentials
 

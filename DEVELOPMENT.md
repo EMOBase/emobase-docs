@@ -34,14 +34,13 @@ emobase create portal --local
 emobase up --only infra
 emobase up --only portal
 
-# Create a realm for the species on the portal. It prints the client secret and
-# seed password.
-cd portal
-./scripts/create-realm.sh \
+# Create a realm for the species on the portal. The client secret and seed
+# password are generated and printed. The species checkout does not exist yet,
+# so pass its local origin explicitly.
+emobase keycloak realm create \
   --realm emobase-dmel \
   --origin http://localhost:9090 \
   --client-id emobase-dmel-client
-cd ..
 
 emobase create species Tcas --local \
   --keycloak-realm emobase-dmel \

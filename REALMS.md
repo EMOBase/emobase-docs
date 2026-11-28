@@ -40,15 +40,18 @@ credentials in the Keycloak admin console.
 ## Create a species realm
 
 Do this on the portal host, or in the Keycloak admin UI, before deploying the
-species. With the helper script:
+species. With the CLI:
 
 ```bash
-cd portal
-./scripts/create-realm.sh \
-  --realm emobase-tcas \
-  --origin https://tcas.example.org \
-  --client-id emobase-tcas-client
+emobase keycloak realm create --species Tcas
 ```
+
+It asks for the realm, species origin and client ID. With `--species Tcas` the
+defaults are `emobase-tcas`, the species public URL (or
+`https://tcas.<portal host>`), and `emobase-tcas-client`. The client secret and
+`coco` password are generated and printed.
+
+`portal/scripts/create-realm.sh` is the lower-level fallback.
 
 The script creates the realm, a confidential client with standard flow and the
 given origin, and a `coco` seed user. It prints the values the species needs:
@@ -71,16 +74,13 @@ To let a species use a realm that already exists, for example
 `emobase-portal`, add the species origin to that realm's client:
 
 ```bash
-cd portal
-./scripts/create-realm.sh \
+emobase keycloak realm add-origin \
   --realm emobase-portal \
-  --origin https://tcas.example.org \
   --client-id emobase-portal-client \
-  --client-secret "$(grep '^KEYCLOAK_CLIENT_SECRET=' .env | cut -d= -f2-)" \
-  --coco-username "$(grep '^COCO_USERNAME=' .env | cut -d= -f2-)" \
-  --coco-password "$(grep '^COCO_PASSWORD=' .env | cut -d= -f2-)" \
-  --keep-password
+  --origin https://tcas.example.org
 ```
+
+The client secret and seed password stay unchanged.
 
 Then create the species with the portal realm, client, secret and seed
 credentials. Using the same realm means the same user pool and login session.
