@@ -28,29 +28,16 @@ From an empty workspace directory:
 ```bash
 emobase create infra --local
 emobase create portal --local
+emobase create species Tcas --local
 
-# Start infra MySQL and the portal (which owns Keycloak). The portal realm is
-# created once Keycloak is healthy.
-emobase up --only infra
-emobase up --only portal
-
-# Create a realm for the species on the portal. The client secret and seed
-# password are generated and printed. The species checkout does not exist yet,
-# so pass its local origin explicitly.
-emobase keycloak realm create \
-  --realm emobase-dmel \
-  --origin http://localhost:9090 \
-  --client-id emobase-dmel-client
-
-emobase create species Tcas --local \
-  --keycloak-realm emobase-dmel \
-  --keycloak-client-id emobase-dmel-client \
-  --keycloak-client-secret '<client secret>' \
-  --coco-password '<seed password>'
-
-emobase bootstrap --only Tcas
+emobase bootstrap
 emobase status
 ```
+
+`create species` generates a dedicated Keycloak realm and credentials in the
+species `.env`; `bootstrap` starts infra and the portal Keycloak, creates both
+realms, then starts the species. No separate realm command is needed for a
+same-host deployment.
 
 `--local` sets every URL to `localhost`. The portal reads only the MySQL
 password and network from the sibling `infra/` checkout; it owns Keycloak and
@@ -59,9 +46,6 @@ portal URL and derives `PORTAL_INTERNAL_URL` as
 `http://host.docker.internal:9080`, so BLAST/SSR traffic stays internal. Docker
 Desktop provides `host.docker.internal`; on Linux the compose files map it with
 `host-gateway`.
-
-The realm must exist before `create species`; the species stack only consumes
-its client credentials.
 
 ## Verify
 

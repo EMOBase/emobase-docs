@@ -6,7 +6,9 @@ EMOBase runs one Keycloak per portal. It is not part of `emobase-infra`.
   nginx at `/keycloak`.
 - Keycloak stores its data in the `keycloak` database in `emobase-infra` MySQL.
 - The portal owns the Keycloak admin credentials and creates every realm.
-- Species stacks consume an existing realm; they never create one.
+- Same-host species generate their realm credentials in `.env`; bootstrap
+  creates the realm on the portal.
+- Remote species consume a realm created explicitly on the portal.
 
 A species `.env` has no realm mode. A realm may be used by one site or by
 several; Keycloak is the source of truth for its clients and origins.
@@ -37,12 +39,34 @@ https://<portal>/keycloak/admin/
 Use `KEYCLOAK_ADMIN` / `KEYCLOAK_ADMIN_PASSWORD` from `portal/.env`, or the
 credentials in the Keycloak admin console.
 
-## Create a species realm
+## Same-host species
 
-Do this on the portal host, or in the Keycloak admin UI, before deploying the
-species. With the CLI:
+When the workspace has a portal checkout, `emobase create species Tcas`
+generates a dedicated realm in the species `.env`:
+
+```dotenv
+KEYCLOAK_REALM=emobase-tcas
+KEYCLOAK_CLIENT_ID=emobase-tcas-client
+KEYCLOAK_CLIENT_SECRET=...
+COCO_USERNAME=coco
+COCO_PASSWORD=...
+```
+
+Keycloak does not need to be running at that point. `emobase bootstrap` starts
+the portal Keycloak and creates the realm/client/origin from those values
+before it starts the species. If Keycloak is already running, `create species`
+creates the realm immediately.
+
+To use the portal realm instead, pass its realm/client/secret/`coco` values
+from `portal/.env` to `create species`.
+
+## Remote species
+
+On a species-only server there is no local portal checkout. Create the realm on
+the portal host, or in the Keycloak admin UI, first:
 
 ```bash
+# on the portal host
 emobase keycloak realm create --species Tcas
 ```
 
@@ -51,22 +75,18 @@ defaults are `emobase-tcas`, the species public URL (or
 `https://tcas.<portal host>`), and `emobase-tcas-client`. The client secret and
 `coco` password are generated and printed.
 
-`portal/scripts/create-realm.sh` is the lower-level fallback.
+Then create the species with those values:
 
-The script creates the realm, a confidential client with standard flow and the
-given origin, and a `coco` seed user. It prints the values the species needs:
-
-```dotenv
-KEYCLOAK_PUBLIC_URL=https://<portal>/keycloak
-KEYCLOAK_REALM=emobase-tcas
-KEYCLOAK_CLIENT_ID=emobase-tcas-client
-KEYCLOAK_CLIENT_SECRET=...
-COCO_USERNAME=coco
-COCO_PASSWORD=...
+```bash
+emobase create species Tcas \
+  --portal-server https://portal.example.org \
+  --keycloak-realm emobase-tcas \
+  --keycloak-client-id emobase-tcas-client \
+  --keycloak-client-secret '<secret>' \
+  --coco-password '<password>'
 ```
 
-Pass the client secret and seed password to `emobase create species` (or to the
-species `init.sh`). The species `.env` stores no admin credentials.
+`portal/scripts/create-realm.sh` is the lower-level fallback.
 
 ### Share an existing realm
 
