@@ -109,7 +109,7 @@ credentials. Using the same realm means the same user pool and login session.
 
 ```dotenv
 KEYCLOAK_PUBLIC_URL=https://<portal>/keycloak
-KEYCLOAK_INTERNAL_URL=          # empty: use the public URL
+KEYCLOAK_INTERNAL_URL=http://host.docker.internal:<portal-port>/keycloak
 KEYCLOAK_REALM=emobase-tcas
 KEYCLOAK_CLIENT_ID=emobase-tcas-client
 KEYCLOAK_CLIENT_SECRET=...
@@ -119,8 +119,10 @@ COCO_PASSWORD=...
 
 - `KEYCLOAK_PUBLIC_URL` is the browser-facing issuer; the client's redirect
   URIs must include the species origin.
-- `KEYCLOAK_INTERNAL_URL` is optional. Empty is correct for a remote portal;
-  Compose then uses the public URL.
+- `KEYCLOAK_INTERNAL_URL` is the address containers use for discovery. A
+  same-host `create species` derives it from the portal `HTTP_PORT` as
+  `http://host.docker.internal:<port>/keycloak`; leave it empty for a remote
+  portal, where Compose falls back to the public URL.
 - There is no realm mode and no admin credential in the species `.env`.
 
 ## Client requirements
