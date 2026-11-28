@@ -63,17 +63,40 @@ from `portal/.env` to `create species`.
 ## Remote species
 
 On a species-only server there is no local portal checkout. Create the realm on
-the portal host, or in the Keycloak admin UI, first:
+the portal host, or in the Keycloak admin UI, first. The command runs where the
+portal checkout, its Keycloak container and the admin credentials are present,
+so start infra and the portal there:
 
 ```bash
 # on the portal host
+emobase up --only infra
+emobase up --only portal
 emobase keycloak realm create --species Tcas
 ```
 
 It asks for the realm, species origin and client ID. With `--species Tcas` the
-defaults are `emobase-tcas`, the species public URL (or
-`https://tcas.<portal host>`), and `emobase-tcas-client`. The client secret and
-`coco` password are generated and printed.
+defaults are:
+
+```text
+Realm:          emobase-tcas
+Species origin: PUBLIC_SERVER from the species .env, else
+                <scheme>://tcas.<portal host>
+Client ID:      emobase-tcas-client
+```
+
+The client secret and `coco` password are generated. Use `--print-env` to print
+only the block for the species `.env`:
+
+```dotenv
+KEYCLOAK_PUBLIC_URL=https://<portal>/keycloak
+KEYCLOAK_REALM=emobase-tcas
+KEYCLOAK_CLIENT_ID=emobase-tcas-client
+KEYCLOAK_CLIENT_SECRET=...
+COCO_USERNAME=coco
+COCO_PASSWORD=...
+```
+
+`create` refuses an existing realm unless `--rotate-secret` is passed.
 
 Then create the species with those values:
 
@@ -100,7 +123,9 @@ emobase keycloak realm add-origin \
   --origin https://tcas.example.org
 ```
 
-The client secret and seed password stay unchanged.
+`add-origin` requires the realm to exist and keeps the client secret and seed
+password unchanged. Neither command generates a client secret for an existing
+realm by default.
 
 Then create the species with the portal realm, client, secret and seed
 credentials. Using the same realm means the same user pool and login session.
