@@ -15,7 +15,6 @@ Docker with Compose v2, `git` and `python3`:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/EMOBase/emobase-cli/main/install.sh | sh
-emobase --version
 ```
 
 For pinned versions or source builds, see

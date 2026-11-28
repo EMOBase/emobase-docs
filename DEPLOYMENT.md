@@ -46,7 +46,6 @@ Install the latest stable release:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/EMOBase/emobase-cli/main/install.sh | sh
-emobase --version
 ```
 
 The script detects Linux/macOS and `amd64`/`arm64`, verifies the checksum and
