@@ -100,9 +100,11 @@ user. Review `PUBLIC_SERVER`, `HTTP_PORT`, `KEYCLOAK_PUBLIC_URL` and the admin
 password, and pin `EMOBASE_GENOMICS_IMAGE` / `EMOBASE_PORTAL_WEB_IMAGE` to a
 release tag rather than a moving branch tag.
 
-`PUBLIC_SERVER` must be the exact URL users open, including scheme and host and
-without a trailing path, because it is used for redirects and cookies. Any
-domain is accepted; no allow-list entry or custom image is required.
+`PUBLIC_SERVER` must be the exact URL users open: scheme, host (and a
+non-standard port if used), with no path. `init.sh` strips a trailing slash, but
+it cannot correct a path such as `/portal`. The value is used for redirects and
+cookies. Any domain is accepted; no allow-list entry or custom image is
+required.
 
 ### Step 3: Create the species
 
