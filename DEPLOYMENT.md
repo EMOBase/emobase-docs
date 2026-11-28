@@ -7,8 +7,8 @@ using the `emobase` command. Follow the five deployment steps in order.
 
 | Repository | What it runs | Default host port |
 | --- | --- | --- |
-| [`emobase-infra`](https://github.com/EMOBase/emobase-infra) | MySQL, Keycloak and Elasticsearch for all stacks on this server | `8181` (Keycloak), `9202` (Elasticsearch, loopback only) |
-| [`emobase-portal-deploy`](https://github.com/EMOBase/emobase-portal-deploy) | Portal UI, genomics API/workers, JBrowse2, BLAST | `9080` |
+| [`emobase-infra`](https://github.com/EMOBase/emobase-infra) | MySQL and Elasticsearch for all stacks on this server | `9202` (Elasticsearch, loopback only) |
+| [`emobase-portal-deploy`](https://github.com/EMOBase/emobase-portal-deploy) | Portal UI, Keycloak, genomics API/workers, JBrowse2, BLAST | `9080` |
 | [`emobase-deploy`](https://github.com/EMOBase/emobase-deploy/tree/dev) | Single-species UI and Directus (`dev` branch) | `9090` |
 
 It clones the checkouts, calls each repository's own `init.sh`, and runs their
@@ -27,12 +27,12 @@ On an empty server, prepare with [What you need](#what-you-need) and
 ### What you need
 
 - Linux server with Docker Engine 24+ and Compose v2
-- `git` and `python3` (the Keycloak helpers use it)
+- `git` and `python3` (the helper scripts use it)
 - Outbound HTTPS to `ghcr.io`, Docker Hub and `quay.io`
-- DNS names (or one name plus ports) for the portal, each species site and
-  Keycloak
-- For production, a TLS reverse proxy in front of the Keycloak, portal and
-  species ports, forwarding `Host` and `X-Forwarded-*`
+- DNS names (or one name plus ports) for the portal and each species site
+- For production, a TLS reverse proxy in front of the portal and species ports,
+  forwarding `Host` and `X-Forwarded-*`. Keycloak is served by the portal at
+  `/keycloak`, so it needs no separate name or port.
 
 Check Docker:
 
@@ -74,14 +74,11 @@ emobase create infra
 ```
 
 Clones the `emobase-infra` repository into `infra/` and writes its `.env`,
-including generated MySQL root and Keycloak admin passwords. It asks for the
-shared network, the host ports and the browser-facing Keycloak URL. The URL
-defaults to the detected host IP; press Enter to accept it, or enter the public
-domain or IP when the server is behind NAT.
+including a generated MySQL root password. It asks for the shared Docker
+network and the loopback Elasticsearch port. Keycloak is not part of infra.
 
-Review the `.env` before the first start: this file is the authority for the
-shared secrets, and every other stack reads them from it. No realm, database or
-index is created here.
+Review the `.env` before the first start: the MySQL password and network name
+are read by the other stacks. No realm, database or index is created here.
 
 ### Step 2: Create the portal (skip on a species-only server)
 
@@ -89,16 +86,19 @@ index is created here.
 emobase create portal
 ```
 
-`emobase create portal` runs the portal `init.sh`, which reads the Keycloak URLs
-and MySQL password from the sibling `infra/` checkout. The prompts ask for the
-nginx port, the public portal URL, the realm, the client ID and the seed user.
-The public URL defaults to the detected host IP; press Enter to accept it, or
-enter the public domain or IP.
+`emobase create portal` runs the portal `init.sh`, which reads the MySQL
+password and network from the sibling `infra/` checkout. The prompts ask for the
+nginx port, the public portal URL, the Keycloak public/internal URLs, the
+Keycloak admin credentials, the portal realm, client ID and seed user. The
+portal public URL defaults to the detected host IP; Keycloak defaults to
+`<portal>/keycloak`.
 
-When infra is running, the CLI then creates the portal database, realm, client
-and seed user. Review `PUBLIC_SERVER` and `HTTP_PORT`, and pin
-`EMOBASE_GENOMICS_IMAGE` / `EMOBASE_PORTAL_WEB_IMAGE` to a release tag rather
-than a moving branch tag.
+The portal owns the Keycloak container. Start it with `docker compose up -d
+--wait keycloak` in `portal/`, or let `emobase bootstrap`/`up` start it. When
+Keycloak is running, the CLI creates the portal database, realm, client and seed
+user. Review `PUBLIC_SERVER`, `HTTP_PORT`, `KEYCLOAK_PUBLIC_URL` and the admin
+password, and pin `EMOBASE_GENOMICS_IMAGE` / `EMOBASE_PORTAL_WEB_IMAGE` to a
+release tag rather than a moving branch tag.
 
 `PUBLIC_SERVER` must be the exact URL users open **and** a host the web app
 accepts: `security.allowedDomains` in `emobase-portal-web` currently allows
@@ -108,25 +108,45 @@ a new image is published.
 
 ### Step 3: Create the species
 
+The species code is the required argument. It copies `PORTAL_SERVER` from the sibling portal
+checkout and derives `PORTAL_INTERNAL_URL`, then asks for the web UI port, the
+public species URL, the Directus database, the container and index prefixes.
+
+**Create the Keycloak realm first, on the portal host.** For a realm used only by this species:
+
 ```bash
-emobase create species Tcas
+cd portal
+./scripts/create-realm.sh \
+  --realm emobase-tcas \
+  --origin https://tcas.example.org \
+  --client-id emobase-tcas-client
 ```
 
-The species code is required. It copies `PORTAL_SERVER` from the sibling portal
-checkout and derives `PORTAL_INTERNAL_URL`, then asks for the web UI port, the
-public species URL, the Directus database, the container and index prefixes and
-the realm. The public URL defaults to the detected host IP.
+The script prints the client secret and seed password. Then create the species
+with those values:
+
+```bash
+cd ..
+emobase create species Tcas \
+  --public-server https://tcas.example.org \
+  --keycloak-realm emobase-tcas \
+  --keycloak-client-id emobase-tcas-client \
+  --keycloak-client-secret '<client secret>' \
+  --coco-password '<seed password>'
+```
+
+To share the portal realm instead, add the species origin to
+`emobase-portal-client` with `portal/scripts/create-realm.sh --realm
+emobase-portal --origin https://tcas.example.org --client-id
+emobase-portal-client --client-secret ... --keep-password`, then pass the portal
+realm/client/secret and `coco` credentials to `create species`.
 
 On a species-only server there is no sibling portal, so it asks for the portal
-origin as well. Alternatively, pass
-`--portal-server https://portal.example.org` and answer the other prompts.
-The species nginx proxies `/blast/` to the portal, so `PORTAL_SERVER` must be
-reachable from this server.
+origin as well. Pass `--portal-server https://portal.example.org` and the
+Keycloak values created on the portal. The species nginx proxies `/blast/` to
+the portal, so `PORTAL_SERVER` must be reachable from this server.
 
-At the realm menu, choose the portal realm to share users, or create a dedicated
-realm. Non-interactive forms: `--keycloak-realm join:emobase-portal` and
-`--keycloak-realm new:emobase-tcas`. The resulting variables are listed in
-[What `create` writes](https://github.com/EMOBase/emobase-cli/blob/main/COMMANDS.md#what-create-writes).
+`emobase create species` never creates a realm or generates a client secret.
 
 ### Step 4: Bootstrap
 
@@ -134,9 +154,10 @@ realm. Non-interactive forms: `--keycloak-realm join:emobase-portal` and
 emobase bootstrap
 ```
 
-Runs infra → portal (JBrowse2 setup, migrations, shared realm, smoke test) →
-each species (Directus database, realm, initialise, start). `--dry-run` prints
-every command; `--only infra|portal|species|<stack>`, `--no-pull`,
+Runs infra → portal (start Keycloak, create the portal realm, JBrowse2 setup,
+migrations, start, smoke test) → each species (Directus database, initialise,
+start). `--dry-run` prints every command; `--only
+infra|portal|species|<stack>`, `--no-pull`,
 `--skip-setup`, `--skip-migrations` and `--skip-smoke` narrow it. A stack can be
 named by species code, checkout name or Compose project, for example
 `emobase bootstrap --only Tcas`.

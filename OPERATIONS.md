@@ -80,15 +80,17 @@ emobase domain
 
 It shows each current URL, lets you edit them one at a time (current value as the
 default), prints the resulting plan, and asks before applying. It updates every
-affected `.env` plus the Keycloak realm origins, then restarts those stacks.
+affected `.env`, the portal Keycloak realm origins and restarts those stacks.
+Run it on the portal host (or with the portal checkout present); a remote
+species host has no Keycloak admin access.
 
 For automation or a review-first workflow, use the non-interactive form:
 `emobase domain status`, `emobase domain plan --auth …`, then
 `emobase domain apply --auth …`.
 
-Changing the Keycloak URL signs everyone out: it is the OIDC issuer. On a
-species-only server the portal is not asked about, and `PORTAL_SERVER` is left as
-it is.
+Changing the Keycloak URL signs everyone out: it is the OIDC issuer. The URL is
+the portal's `/keycloak`; species `.env` files and the portal client origins are
+updated from the portal host.
 
 Old realm origins are left in place; remove them in the Keycloak admin console
 if the cutover is permanent.
@@ -100,9 +102,9 @@ emobase sync --dry-run
 emobase sync
 ```
 
-`sync` creates missing portal/species databases, registers missing realm
-origins, and records them in the ownership ledger. It does not pull images,
-run migrations or start containers.
+`sync` creates missing portal/species databases and updates the portal realm
+origin when the portal Keycloak is running. It records them in the ownership
+ledger. It does not pull images, run migrations or start containers.
 
 ## Stop and start
 
@@ -123,9 +125,9 @@ emobase species remove Tcas
 Without `--purge` this only prints the commands it would run. With
 `--purge --yes` it stops the stack, deletes its Compose volumes, drops the
 Directus database, deletes its `<prefix>-*` Elasticsearch indices and removes
-the checkout directory (keep it with `--keep-dir`). A dedicated realm is
-cleaned up by `emobase prune`, which only touches resources recorded in the
-ownership ledger and skips shared realms that are still in use.
+the checkout directory (keep it with `--keep-dir`). Keycloak realm cleanup is
+manual on the portal host: remove the species client and origin, and delete the
+realm only if no other site uses it. See [REALMS.md](REALMS.md).
 
 ## Prune removed stacks
 
@@ -134,9 +136,9 @@ emobase prune
 emobase prune --yes
 ```
 
-`prune` removes databases, dedicated realms and Elasticsearch index prefixes
-that the ownership ledger records for checkouts that are gone. It never guesses
-from names and never touches resources that are not recorded. Shared realms and
-shared index prefixes are skipped while an active checkout still uses them. See
-the [`emobase-cli` README](https://github.com/EMOBase/emobase-cli#ownership-ledger)
+`prune` removes databases and Elasticsearch index prefixes that the ownership
+ledger records for checkouts that are gone. It never guesses from names and
+never touches resources that are not recorded. Keycloak realms are not pruned;
+clean them up on the portal host. See the
+[`emobase-cli` README](https://github.com/EMOBase/emobase-cli#ownership-ledger)
 for the ledger contents.

@@ -6,7 +6,7 @@ pieces, and a restore puts each one back:
 | Layer | What it contains | Where it lives |
 | --- | --- | --- |
 | Configuration | `.env` files: secrets, URLs, database and realm names | each checkout |
-| Shared data | Keycloak, portal genomics, Directus databases | MySQL in `infra` |
+| Shared data | Keycloak, portal genomics and Directus databases | MySQL in `infra`; the Keycloak container itself is stateless |
 | Search data | Portal and species indices | Elasticsearch in `infra` |
 | Files | Uploads, version files, species data and images | Bind mounts in the checkouts |
 | Volumes | Directus uploads, JBrowse2 tracks, BLAST databases | Docker volumes |
@@ -30,8 +30,9 @@ docker compose up -d --wait mysql elasticsearch
 ```
 
 1. Keep every `.env` file: `infra/.env`, `portal/.env` and each
-   `<species>/.env`. They hold the secrets and the database/realm names the
-   restore must match.
+   `<species>/.env`. `portal/.env` also holds the Keycloak admin credentials;
+   `infra/.env` no longer does. They hold the secrets and database/realm names
+   the restore must match.
 
 2. Take the MySQL dump and the Elasticsearch snapshot exactly as described in
    [`emobase-infra/BACKUP.md`](https://github.com/EMOBase/emobase-infra/blob/main/BACKUP.md).
@@ -107,8 +108,10 @@ the files and volumes restored afterwards.
 
 - Use the MySQL dump, Elasticsearch snapshot and file archives from the same
   backup. A newer MySQL with an older Elasticsearch leaves dangling references.
-- The realm, Directus and client secrets in the `.env` files must match the
-  restored Keycloak and Directus data; restore them from the same backup.
+- The realm, Directus, client and Keycloak admin secrets in the `.env` files
+  must match the restored Keycloak and Directus data; restore them from the
+  same backup. The Keycloak container has no local state; the `keycloak`
+  database in infra MySQL is the backup.
 - Restore with the same image tags as the backup. If you need to upgrade, do it
   after the restore with `emobase update`.
 - Test a restore on a throwaway server before relying on it.

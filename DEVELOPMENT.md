@@ -4,8 +4,9 @@ Run the whole EMOBase stack on one machine for local development, before any
 DNS or TLS exists. Published images are used by default; [Build from source](#build-from-source)
 explains how to replace one or more images with local builds.
 
-Portal, Keycloak and species use `localhost` over plain HTTP on ports `9080`
-(portal), `8181` (Keycloak) and `9090` (species).
+Portal and species use `localhost` over plain HTTP on ports `9080` (portal) and
+`9090` (species). Keycloak is served by the portal at
+`http://localhost:9080/keycloak`, so it has no separate port.
 
 ## Install the CLI
 
@@ -27,22 +28,46 @@ From an empty workspace directory:
 ```bash
 emobase create infra --local
 emobase create portal --local
-emobase create species Tcas --local
 
-emobase bootstrap
+# Start infra MySQL and the portal (which owns Keycloak). The portal realm is
+# created once Keycloak is healthy.
+emobase up --only infra
+emobase up --only portal
+
+# Create a realm for the species on the portal. It prints the client secret and
+# seed password.
+cd portal
+./scripts/create-realm.sh \
+  --realm emobase-dmel \
+  --origin http://localhost:9090 \
+  --client-id emobase-dmel-client
+cd ..
+
+emobase create species Tcas --local \
+  --keycloak-realm emobase-dmel \
+  --keycloak-client-id emobase-dmel-client \
+  --keycloak-client-secret '<client secret>' \
+  --coco-password '<seed password>'
+
+emobase bootstrap --only Tcas
 emobase status
 ```
 
-`--local` sets every URL to `localhost`. The portal reads the Keycloak URLs and
-MySQL password from the sibling `infra/` checkout; the species copies the portal
-URL and derives `PORTAL_INTERNAL_URL` as `http://host.docker.internal:9080`, so
-BLAST/SSR traffic stays internal. Docker Desktop provides `host.docker.internal`;
-on Linux the compose files map it with `host-gateway`.
+`--local` sets every URL to `localhost`. The portal reads only the MySQL
+password and network from the sibling `infra/` checkout; it owns Keycloak and
+writes the Keycloak URLs and admin credentials itself. The species copies the
+portal URL and derives `PORTAL_INTERNAL_URL` as
+`http://host.docker.internal:9080`, so BLAST/SSR traffic stays internal. Docker
+Desktop provides `host.docker.internal`; on Linux the compose files map it with
+`host-gateway`.
+
+The realm must exist before `create species`; the species stack only consumes
+its client credentials.
 
 ## Verify
 
 Open `http://localhost:9080` for the portal and `http://localhost:9090` for the
-species site. Keycloak admin is at `http://localhost:8181/keycloak/admin/`.
+species site. Keycloak admin is at `http://localhost:9080/keycloak/admin/`.
 
 ```bash
 emobase doctor --live
@@ -50,7 +75,8 @@ emobase credential show portal
 ```
 
 The seed password is temporary, so Keycloak asks for a new one on the first
-sign-in. BLAST returns `502` until the first release has built databases.
+sign-in; use the password recorded when the realm was created. BLAST returns
+`502` until the first release has built databases.
 
 ## Build from source
 

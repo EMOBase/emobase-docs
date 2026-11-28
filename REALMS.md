@@ -1,147 +1,157 @@
 # Keycloak realms
 
-EMOBase separates the Keycloak **server** from the application **realms**.
+EMOBase runs one Keycloak per portal. It is not part of `emobase-infra`.
 
-- `emobase-infra` runs Keycloak and owns its `master` realm, admin credentials
-  and the `keycloak` database.
-- The portal and species stacks create and own all application realms.
-- Infra has no default realm, client, seed user or application database.
+- `emobase-portal-deploy` runs the Keycloak container, served by the portal
+  nginx at `/keycloak`.
+- Keycloak stores its data in the `keycloak` database in `emobase-infra` MySQL.
+- The portal owns the Keycloak admin credentials and creates every realm.
+- Species stacks consume an existing realm; they never create one.
 
-`emobase create` scaffolds `.env` files and, when infra is already running, also
-creates the portal database and registers realms. On a fresh server nothing is
-created yet; `emobase bootstrap`, `emobase up` and `emobase sync` create or
-extend the realms later. All of them use the credentials each checkout wrote to
-its own `.env`.
+A species `.env` has no realm mode. A realm may be used by one site or by
+several; Keycloak is the source of truth for its clients and origins.
 
 ## Portal realm
 
-The portal owns the first realm. `emobase create portal` writes:
+`emobase create portal` writes:
 
 ```dotenv
+KEYCLOAK_PUBLIC_URL=https://<portal>/keycloak
+KEYCLOAK_INTERNAL_URL=http://keycloak:8080/keycloak
 KEYCLOAK_REALM=emobase-portal
 KEYCLOAK_CLIENT_ID=emobase-portal-client
+KEYCLOAK_CLIENT_SECRET=...
+KEYCLOAK_ADMIN=admin
+KEYCLOAK_ADMIN_PASSWORD=...
+COCO_USERNAME=coco
+COCO_PASSWORD=...
 ```
 
-It also generates `KEYCLOAK_CLIENT_SECRET` and the `coco` seed user. These
-values live only in the portal `.env`. When the realm is created — by
-`emobase create portal` with infra already running, or later by `emobase
-bootstrap`, `up` or `sync` — the portal's `PUBLIC_SERVER` becomes its first
-origin.
-
-## Species realms
-
-A species can either join an existing realm or create a new one.
-
-```bash
-# Join the portal realm: shared users and login
-emobase create species Tcas --keycloak-realm join:emobase-portal
-
-# Create a dedicated realm
-emobase create species Tcas --keycloak-realm new:emobase-tcas
-```
-
-`--realm` is an alias for `--keycloak-realm`. Without either flag,
-`emobase create species` asks with a menu built from the portal and sibling
-species checkouts:
+When the portal Keycloak is running, the CLI creates the portal realm, client
+and seed user, with `PUBLIC_SERVER` as the first origin. The admin console is at:
 
 ```text
-🔐 Keycloak realm for this species:
-   1) Create a new independent realm
-   2) Realm 'emobase-portal' — used by portal
-   3) Realm 'emobase-tcas' — used by Tcas
+https://<portal>/keycloak/admin/
 ```
 
-The new-realm entry always keeps number 1, so its position does not shift as
-species are added; existing realms follow in discovery order. Pressing Enter,
-and `--yes` without a realm flag, keep the previous default: join the first
-discovered realm. On a species-only server with no existing realm, it creates a
-new one.
+Use `KEYCLOAK_ADMIN` / `KEYCLOAK_ADMIN_PASSWORD` from `portal/.env`, or the
+credentials in the Keycloak admin console.
 
-### Join an existing realm
+## Create a species realm
 
-Joining means the species uses the same users, roles and login session as the
-realm owner. The CLI copies from the owner's `.env`:
-
-- `KEYCLOAK_REALM`
-- `KEYCLOAK_CLIENT_ID`
-- `KEYCLOAK_CLIENT_SECRET`
-- `COCO_USERNAME`
-- `COCO_PASSWORD`
-
-It writes `KEYCLOAK_REALM_MODE=joined`. When the realm is created (or already
-exists), the species' `PUBLIC_SERVER` is registered as an additional origin on
-the realm's client.
-
-Only realms with locally available credentials can be joined. A realm that
-exists only in Keycloak cannot be joined automatically because its client
-secret and seed credentials are not available.
-
-### Create a new realm
-
-A new realm defaults to:
-
-```dotenv
-KEYCLOAK_REALM=emobase-<species>
-KEYCLOAK_CLIENT_ID=emobase-<species>-client
-KEYCLOAK_REALM_MODE=dedicated
-```
-
-The species generates its own client secret and seed password.
-
-## When realms are created
-
-| Command | Realm work |
-| --- | --- |
-| `emobase create portal` | Scaffold `.env`; create the portal database and realm if infra is already running |
-| `emobase create species` | Scaffold `.env`; register the realm if Keycloak is already running |
-| `emobase create species --apply` | Create the Directus database, register the realm origin, initialise Directus, start |
-| `emobase bootstrap` | Create the portal realm, then create or extend each species realm |
-| `emobase up` | Create or extend realms before starting each stack |
-| `emobase sync` | Create missing databases and register missing origins without starting containers |
-
-Realm creation is idempotent: it creates or updates the realm, client, origin
-and seed user, and keeps an existing seed password. `emobase sync` never
-deletes resources; `emobase prune` handles cleanup.
-
-## Credential ownership
-
-The first checkout that creates a realm is its owner. Joining species copy the
-owner's client credentials into their own `.env`.
+Do this on the portal host, or in the Keycloak admin UI, before deploying the
+species. With the helper script:
 
 ```bash
-emobase doctor
+cd portal
+./scripts/create-realm.sh \
+  --realm emobase-tcas \
+  --origin https://tcas.example.org \
+  --client-id emobase-tcas-client
 ```
 
-reports `realm.client_mismatch` or `realm.secret_mismatch` when two checkouts
-claim the same realm but use different credentials.
+The script creates the realm, a confidential client with standard flow and the
+given origin, and a `coco` seed user. It prints the values the species needs:
 
-The CLI keeps a workspace ownership ledger at `<workspace>/.emobase/state.json`.
-It records which databases and realms were created by which checkout.
-`emobase prune` uses that ledger to clean up resources from removed stacks
-without guessing from names. It skips shared realms that are still in use.
+```dotenv
+KEYCLOAK_PUBLIC_URL=https://<portal>/keycloak
+KEYCLOAK_REALM=emobase-tcas
+KEYCLOAK_CLIENT_ID=emobase-tcas-client
+KEYCLOAK_CLIENT_SECRET=...
+COCO_USERNAME=coco
+COCO_PASSWORD=...
+```
+
+Pass the client secret and seed password to `emobase create species` (or to the
+species `init.sh`). The species `.env` stores no admin credentials.
+
+### Share an existing realm
+
+To let a species use a realm that already exists, for example
+`emobase-portal`, add the species origin to that realm's client:
+
+```bash
+cd portal
+./scripts/create-realm.sh \
+  --realm emobase-portal \
+  --origin https://tcas.example.org \
+  --client-id emobase-portal-client \
+  --client-secret "$(grep '^KEYCLOAK_CLIENT_SECRET=' .env | cut -d= -f2-)" \
+  --coco-username "$(grep '^COCO_USERNAME=' .env | cut -d= -f2-)" \
+  --coco-password "$(grep '^COCO_PASSWORD=' .env | cut -d= -f2-)" \
+  --keep-password
+```
+
+Then create the species with the portal realm, client, secret and seed
+credentials. Using the same realm means the same user pool and login session.
+
+## What a species stores
+
+```dotenv
+KEYCLOAK_PUBLIC_URL=https://<portal>/keycloak
+KEYCLOAK_INTERNAL_URL=          # empty: use the public URL
+KEYCLOAK_REALM=emobase-tcas
+KEYCLOAK_CLIENT_ID=emobase-tcas-client
+KEYCLOAK_CLIENT_SECRET=...
+COCO_USERNAME=coco
+COCO_PASSWORD=...
+```
+
+- `KEYCLOAK_PUBLIC_URL` is the browser-facing issuer; the client's redirect
+  URIs must include the species origin.
+- `KEYCLOAK_INTERNAL_URL` is optional. Empty is correct for a remote portal;
+  Compose then uses the public URL.
+- There is no realm mode and no admin credential in the species `.env`.
+
+## Client requirements
+
+A species client must be:
+
+- confidential (`Client authentication` on);
+- standard flow enabled;
+- allowed to redirect to `https://<species>/*` (the `/api/auth/callback/...`
+  and `/ibb/directus` paths are covered by the wildcard);
+- allowed as a web origin for `https://<species>`;
+- assigned the `openid`, `profile`, `email` and `offline_access` scopes.
+
+## Cleanup
+
+Keycloak realms are not deleted by `emobase prune` or `emobase species remove`.
+They are managed on the portal host.
+
+For a realm used by one species, remove its client first, then delete the realm
+only after confirming no other site uses it. Export it before deleting:
+
+```bash
+docker exec emobase-portal-keycloak /opt/keycloak/bin/kcadm.sh \
+  export -r emobase-tcas --file /tmp/emobase-tcas.json
+```
+
+For a shared realm, never delete the realm; remove only the species client and
+its origin. Every Keycloak realm has built-in clients (`account`, `admin-cli`,
+`realm-management`, …), so “no clients” is not a valid test. Check the
+remaining clients and their redirect origins, and the users/roles that would be
+lost.
 
 ## Changing the Keycloak URL
 
 `KEYCLOAK_PUBLIC_URL` is the OIDC issuer. Changing it changes the issuer for
-every realm.
+every realm and invalidates existing sessions.
 
 ```bash
-emobase domain plan  --auth https://auth.example.org/keycloak
-emobase domain apply --auth https://auth.example.org/keycloak
+emobase domain plan  --auth https://<portal>/keycloak
+emobase domain apply --auth https://<portal>/keycloak
 ```
 
-`domain` updates every dependent `.env`, registers the new origins and restarts
-the affected stacks. Existing login sessions become invalid. Old origins are
-left in place; remove them in the Keycloak admin console if the cutover is
+`domain` must run where the portal Keycloak is reachable; it updates the portal
+`.env`, the species `.env` files and the realm origins. On a remote species
+host it cannot update Keycloak — run it on the portal host or use the admin
+console. Old origins are left in place; remove them manually if the change is
 permanent.
-
-On a species-only server, `domain` manages the local Keycloak and species URLs
-and leaves `PORTAL_SERVER` untouched.
 
 ## Related references
 
 - [Deployment guide](DEPLOYMENT.md)
 - [Operations](OPERATIONS.md)
-- [Infra init reference](https://github.com/EMOBase/emobase-infra/blob/main/INIT.md)
 - [Portal init reference](https://github.com/EMOBase/emobase-portal-deploy/blob/main/INIT.md)
 - [Species init reference](https://github.com/EMOBase/emobase-deploy/blob/dev/INIT.md)
