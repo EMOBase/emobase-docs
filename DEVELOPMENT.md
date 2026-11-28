@@ -46,6 +46,9 @@ portal URL and derives `PORTAL_INTERNAL_URL` as
 Desktop provides `host.docker.internal`; on Linux the compose files map it with
 `host-gateway`.
 
+`create infra` accepts `--local` for consistency but has no effect: infra asks
+only for the shared network and the Elasticsearch port.
+
 ## Verify
 
 Open `http://localhost:9080` for the portal and `http://localhost:9090` for the
