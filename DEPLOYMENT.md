@@ -31,8 +31,7 @@ On an empty server, prepare with [What you need](#what-you-need) and
 - Outbound HTTPS to `ghcr.io`, Docker Hub and `quay.io`
 - DNS names (or one name plus ports) for the portal and each species site
 - For production, a TLS reverse proxy in front of the portal and species ports,
-  forwarding `Host` and `X-Forwarded-*`. Keycloak is served by the portal at
-  `/keycloak`, so it needs no separate name or port.
+  forwarding `Host` and `X-Forwarded-*`.
 
 Check Docker:
 
