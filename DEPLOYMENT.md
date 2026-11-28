@@ -58,9 +58,6 @@ with Go 1.25+, see
 
 ## Deploy on a server
 
-The steps below are the same for one server that runs the portal and species,
-and for a species-only server (skip step 2).
-
 Each `create` command prompts for its values and shows the default; press Enter
 to accept it. The species code is the only required argument.
 
@@ -80,7 +77,13 @@ network and the loopback Elasticsearch port. Keycloak is not part of infra.
 Review the `.env` before the first start: the MySQL password and network name
 are read by the other stacks. No realm, database or index is created here.
 
-### Step 2: Create the portal (skip on a species-only server)
+### Step 2: Set up the portal
+
+Use [2.1](#21-run-the-portal-on-this-server) if this server runs the portal and
+its Keycloak. Use [2.2](#22-use-an-existing-remote-portal) if the portal already
+runs on another server and this server only hosts species.
+
+#### 2.1 Run the portal on this server
 
 ```bash
 emobase create portal
@@ -104,9 +107,33 @@ release tag rather than a moving branch tag.
 without a trailing path, because it is used for redirects and cookies. Any
 domain is accepted; no allow-list entry or custom image is required.
 
+#### 2.2 Use an existing remote portal
+
+Do **not** run `emobase create portal` here. This server has `infra/` and
+species checkouts only; the portal and its Keycloak are managed on the portal
+server. All this server needs is the portal URL, which `create species` stores
+as `PORTAL_SERVER`:
+
+```bash
+PORTAL_SERVER=https://portal.example.org
+```
+
+The species nginx proxies `/blast/` to that URL, so it must be reachable from
+this server. Confirm the portal answers before you continue:
+
+```bash
+curl -fsS https://portal.example.org/api/genomicsservice/v1/public/versions?status=READY >/dev/null
+```
+
+The species realm is created on the portal server, as described in
+[3.2](#32-on-a-species-only-server). Continue there.
+
 ### Step 3: Create the species
 
-On the same server as the portal:
+Use [3.1](#31-on-the-portal-server) if a portal checkout exists on this server.
+Use [3.2](#32-on-a-species-only-server) on a species-only server.
+
+#### 3.1 On the portal server
 
 ```bash
 emobase create species Tcas
@@ -123,15 +150,19 @@ realm (`emobase-tcas`), a client secret and the `coco` password in the species
 the realm once the portal Keycloak is up. If Keycloak is already running,
 `create species` creates the realm immediately.
 
-On a **remote species server** there is no local portal checkout. Create the
-realm on the portal host first, or in the Keycloak admin UI:
+#### 3.2 On a species-only server
+
+There is no local portal checkout, so create the realm on the portal server
+first, or in that server's Keycloak admin UI:
 
 ```bash
-# on the portal host
+# on the portal server
 emobase keycloak realm create --species Tcas
 ```
 
-Then create the species with the printed credentials and the remote portal URL:
+It prints the realm, client ID, client secret and `coco` password. Then create
+the species on this server with those values and the remote portal URL from
+[2.2](#22-use-an-existing-remote-portal):
 
 ```bash
 emobase create species Tcas \
@@ -143,8 +174,11 @@ emobase create species Tcas \
   --coco-password '<seed password>'
 ```
 
-The species nginx proxies `/blast/` to the portal, so `PORTAL_SERVER` must be
-reachable from this server.
+A remote species does not generate a realm and never calls the Keycloak admin
+API; it consumes the realm created on the portal.
+
+The species nginx proxies `/blast/` to `PORTAL_SERVER`, so it must be reachable
+from this server.
 
 ### Step 4: Bootstrap
 
@@ -152,13 +186,20 @@ reachable from this server.
 emobase bootstrap
 ```
 
-Runs infra → portal (start Keycloak, create the portal realm, JBrowse2 setup,
-migrations, start, smoke test) → each same-host species (create its realm from
-the generated credentials, create the Directus database, initialise, start). `--dry-run` prints every command; `--only
-infra|portal|species|<stack>`, `--no-pull`,
-`--skip-setup`, `--skip-migrations` and `--skip-smoke` narrow it. A stack can be
-named by species code, checkout name or Compose project, for example
-`emobase bootstrap --only Tcas`.
+On a portal server (2.1/3.1) this runs infra → portal (start Keycloak, create
+the portal realm, JBrowse2 setup, migrations, start, smoke test) → each
+same-host species (create its realm from the generated credentials, create the
+Directus database, initialise, start).
+
+On a species-only server (2.2/3.2) it runs infra → the species only: create the
+Directus database, initialise Directus, start the stack and smoke-test it. It
+does not create a portal or a realm here; the realm already exists on the
+portal.
+
+`--dry-run` prints every command; `--only infra|portal|species|<stack>`,
+`--no-pull`, `--skip-setup`, `--skip-migrations` and `--skip-smoke` narrow it. A
+stack can be named by species code, checkout name or Compose project, for
+example `emobase bootstrap --only Tcas`.
 
 The portal migrations must run before the UI is used; without them the API
 returns `500`.
@@ -175,11 +216,9 @@ both sites; the species site loads genomics data from the portal; JBrowse2 opens
 from a genome link; BLAST opens (it returns `502` until the first release has
 built databases).
 
-On a species-only server, confirm the remote portal answers:
-
-```bash
-curl -fsS https://portal.example.org/api/genomicsservice/v1/public/versions?status=READY >/dev/null
-```
+On a species-only server, the portal checks apply to the remote portal from
+[2.2](#22-use-an-existing-remote-portal); `emobase status`, the species site and
+the sign-in checks still run locally.
 
 The portal never calls a species stack; the dependency only runs the other way.
 
