@@ -88,10 +88,10 @@ emobase create portal
 
 `emobase create portal` runs the portal `init.sh`, which reads the MySQL
 password and network from the sibling `infra/` checkout. The prompts ask for the
-nginx port, the public portal URL, the Keycloak public/internal URLs, the
-Keycloak admin credentials, the portal realm, client ID and seed user. The
-portal public URL defaults to the detected host IP; Keycloak defaults to
-`<portal>/keycloak`.
+nginx port, the public portal URL, the Keycloak admin password, and the portal
+realm, client ID and seed user. The portal public URL defaults to the detected
+host IP; the Keycloak public URL is derived as `<PUBLIC_SERVER>/keycloak` and is
+not asked. Use `--keycloak-public-url` only for an external Keycloak.
 
 The portal owns the Keycloak container. Start it with `docker compose up -d
 --wait keycloak` in `portal/`, or let `emobase bootstrap`/`up` start it. When
