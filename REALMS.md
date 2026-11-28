@@ -98,6 +98,9 @@ COCO_PASSWORD=...
 
 `create` refuses an existing realm unless `--rotate-secret` is passed.
 
+The command also prints a ready-to-run `emobase create species ...` line with
+the generated values. Copy that line to the species server.
+
 Then create the species with those values:
 
 ```bash
