@@ -94,7 +94,7 @@ password, then creates whatever is missing. An existing client keeps its
 secret; the species origin is added when missing. For an existing user it asks
 whether to reset the password:
 
-- **Yes**: generate a new password and print it.
+- **Yes**: enter a new password, or leave it empty to generate one, then print it.
 - **No**: keep the password and print `COCO_PASSWORD=********`.
 
 Use `--print-env` to print only the block for the species `.env`:
