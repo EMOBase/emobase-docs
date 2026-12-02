@@ -124,7 +124,7 @@ With a local portal checkout, this generates the realm, client, secret and
 
 On a species-only server, run the `emobase create species` command printed in
 2.2. It includes the portal URL, realm and credentials. A remote species
-consumes the realm and does not call the Keycloak admin API.
+consumes the realm created on the portal.
 
 ### Step 4: Bootstrap
 
