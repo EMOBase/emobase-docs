@@ -114,9 +114,10 @@ there, or in that server's Keycloak admin UI, before you continue:
 
 ```bash
 # on the portal server
-emobase keycloak config-species Tcas \
-  --origin https://tcas.example.org --print-create
+emobase keycloak config-species Tcas --print-create
 ```
+
+When prompted for the species origin, enter `https://tcas.example.org`.
 
 It prints the realm, client ID, client secret and `coco` password, plus a
 ready-to-run `emobase create species` command; keep them for
