@@ -77,10 +77,8 @@ are read by the other stacks. No realm, database or index is created here.
 
 ### Step 2: Set up the portal and Keycloak
 
-Use [2.1](#21-run-the-portal-on-this-server) if this server runs the portal and
-its Keycloak. Use [2.2](#22-create-the-species-realm-on-a-remote-portal) if the
-portal already runs on another server: create the species realm there before
-creating the species here.
+Use 2.1 if this server runs the portal and its Keycloak. Use 2.2 if the portal
+runs on another server.
 
 #### 2.1 Run the portal on this server
 
@@ -88,48 +86,27 @@ creating the species here.
 emobase create portal
 ```
 
-`emobase create portal` runs the portal `init.sh`, which reads the MySQL
-password and network from the sibling `infra/` checkout. The prompts ask for the
-nginx port, the public portal URL, the Keycloak admin password, and the portal
-realm, client ID and seed user. The portal public URL defaults to the detected
-host IP; the Keycloak public URL is derived as `<PUBLIC_SERVER>/keycloak` and is
-not asked. Use `--keycloak-public-url` only for an external Keycloak.
+It needs the sibling `infra/` checkout and asks for the nginx port, public
+portal URL, Keycloak admin password, and realm/client/seed user. The Keycloak
+URL is derived as `<PUBLIC_SERVER>/keycloak`; pass `--keycloak-public-url` only
+for an external Keycloak.
 
-The portal owns the Keycloak container. Start it with `docker compose up -d
---wait keycloak` in `portal/`, or let `emobase bootstrap`/`up` start it. When
-Keycloak is running, the CLI creates the portal database, realm, client and seed
-user. Review `PUBLIC_SERVER`, `HTTP_PORT`, `KEYCLOAK_PUBLIC_URL` and the admin
-password, and pin `EMOBASE_GENOMICS_IMAGE` / `EMOBASE_PORTAL_WEB_IMAGE` to a
-release tag rather than a moving branch tag.
-
-`PUBLIC_SERVER` must be the exact URL users open, including scheme and host and
-without a trailing path, because it is used for redirects and cookies. Any
-domain is accepted; no allow-list entry or custom image is required.
+`PUBLIC_SERVER` must be the exact URL users open, without a trailing path.
+`emobase bootstrap` or `emobase up` starts Keycloak and creates the portal
+database, realm, client and seed user.
 
 #### 2.2 Create the species realm on a remote portal
 
-There is no portal checkout on this server. The portal, its Keycloak and its
-realms are managed on the portal server. Create or update the species realm
-there, or in that server's Keycloak admin UI, before you continue:
+On the portal server:
 
 ```bash
-# on the portal server
 emobase keycloak config-species Tcas --print-create
 ```
 
-When prompted for the species origin, enter `https://tcas.example.org`.
+Enter the species origin when prompted. Keep the printed realm, client, secret
+and `coco` password for Step 3.
 
-It prints the realm, client ID, client secret and `coco` password, plus a
-ready-to-run `emobase create species` command; keep them for
-[Step 3](#step-3-create-the-species). This server only needs the portal URL,
-which `create species` stores as `PORTAL_SERVER`:
-
-```bash
-PORTAL_SERVER=https://portal.example.org
-```
-
-The species nginx proxies `/blast/` to that URL, so it must be reachable from
-this server. Confirm the portal answers before you continue:
+Before creating the species here, confirm this server can reach the portal:
 
 ```bash
 curl -fsS https://portal.example.org/api/genomicsservice/v1/public/versions?status=READY >/dev/null
@@ -141,33 +118,13 @@ curl -fsS https://portal.example.org/api/genomicsservice/v1/public/versions?stat
 emobase create species Tcas
 ```
 
-The species code is required. `create species` copies `PORTAL_SERVER` from the
-sibling portal checkout and derives `PORTAL_INTERNAL_URL`. It asks for the web
-UI port, the public species URL, the Directus database, and the container and
-index prefixes. The public URL defaults to the detected host IP.
+With a local portal checkout, this generates the realm, client, secret and
+`coco` password in the species `.env`. Keycloak does not need to be running yet;
+`emobase bootstrap` creates the realm.
 
-When a portal checkout exists, `create species` also generates a dedicated
-realm (`emobase-tcas`), a client secret and the `coco` password in the species
-`.env`. Keycloak does not need to be running yet: `emobase bootstrap` creates
-the realm once the portal Keycloak is up. If Keycloak is already running,
-`create species` creates the realm immediately.
-
-On a species-only server there is no local portal checkout, so pass the realm
-values from [2.2](#22-create-the-species-realm-on-a-remote-portal) and the
-remote portal URL instead:
-
-```bash
-emobase create species Tcas \
-  --portal-server https://portal.example.org \
-  --public-server https://tcas.example.org \
-  --keycloak-realm emobase-tcas \
-  --keycloak-client-id emobase-tcas-client \
-  --keycloak-client-secret '<client secret>' \
-  --coco-password '<seed password>'
-```
-
-A remote species does not generate a realm and never calls the Keycloak admin
-API; it consumes the realm created on the portal.
+On a species-only server, run the `emobase create species` command printed in
+2.2. It includes the portal URL, realm and credentials. A remote species
+consumes the realm and does not call the Keycloak admin API.
 
 ### Step 4: Bootstrap
 
