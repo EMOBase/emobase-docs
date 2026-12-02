@@ -62,30 +62,36 @@ from `portal/.env` to `create species`.
 
 ## Remote species
 
-On a species-only server there is no local portal checkout. Create the realm on
-the portal host, or in the Keycloak admin UI, first. The command runs where the
-portal checkout, its Keycloak container and the admin credentials are present,
-so start infra and the portal there:
+On a species-only server there is no local portal checkout. Run the command on
+the portal host: it creates the realm, client or user when they are missing.
+The command needs the portal checkout, its Keycloak container and the admin
+credentials, so start infra and the portal there:
 
 ```bash
 # on the portal host
 emobase up --only infra
 emobase up --only portal
-emobase keycloak realm create --species Tcas
+emobase keycloak config-species Tcas
 ```
 
-It asks for the realm, species origin and client ID. With `--species Tcas` the
-defaults are:
+The species argument gives the defaults:
 
 ```text
 Realm:          emobase-tcas
+Client ID:      emobase-tcas-client
 Species origin: PUBLIC_SERVER from the species .env, else
                 <scheme>://tcas.<portal host>
-Client ID:      emobase-tcas-client
+Coco username:  coco
 ```
 
-The client secret and `coco` password are generated. Use `--print-env` to print
-only the block for the species `.env`:
+It then checks the realm, client and user and creates whatever is missing. An
+existing client keeps its secret; the species origin is added when missing. For
+an existing user it asks whether to reset the password:
+
+- **Yes**: generate a new password and print it.
+- **No**: keep the password and print `COCO_PASSWORD=********`.
+
+Use `--print-env` to print only the block for the species `.env`:
 
 ```dotenv
 KEYCLOAK_PUBLIC_URL=https://<portal>/keycloak
@@ -96,7 +102,9 @@ COCO_USERNAME=coco
 COCO_PASSWORD=...
 ```
 
-`create` refuses an existing realm unless `--rotate-secret` is passed.
+`config-species` is safe to rerun on an existing installation. `realm create`
+remains for an explicit new realm and refuses an existing one unless
+`--rotate-secret` is passed.
 
 The command also prints a ready-to-run `emobase create species ...` line with
 the generated values. Copy that line to the species server.
@@ -114,9 +122,11 @@ emobase create species Tcas \
 
 `portal/scripts/create-realm.sh` is the lower-level fallback.
 
-### Read an existing realm's credentials
+### Browse or repair one value
 
-If the realm and client already exist, use:
+`config-species` is the normal create-or-repair command. Use
+`realm credentials` when you only want to inspect existing realms, clients and
+users:
 
 ```bash
 emobase keycloak realm credentials --origin https://tcas.example.org
@@ -125,7 +135,7 @@ emobase keycloak realm credentials --origin https://tcas.example.org
 It lists realms, then clients, then users; use the arrow keys to choose. It
 reads the client secret, adds the species origin, asks whether to reset the
 selected user's password, and prints the same `KEYCLOAK_*` / `COCO_*` block as
-`realm create`. If you decline the reset, `COCO_PASSWORD` is shown as
+`config-species`. If you decline the reset, `COCO_PASSWORD` is shown as
 `********`.
 
 Use the flags (`--realm`, `--client-id`, `--coco-username`,
