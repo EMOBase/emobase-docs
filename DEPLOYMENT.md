@@ -123,8 +123,8 @@ With a local portal checkout, this generates the realm, client, secret and
 `emobase bootstrap` creates the realm.
 
 On a species-only server, run the `emobase create species` command printed in
-2.2. It includes the portal URL, realm and credentials. A remote species
-consumes the realm created on the portal.
+2.2, which includes the portal URL and the realm credentials that the remote
+species consumes.
 
 ### Step 4: Bootstrap
 
