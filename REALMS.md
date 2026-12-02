@@ -89,9 +89,10 @@ Use the URL users actually open, for example `https://tcas.example.org`. A
 same-host species created with `emobase create species` configures its own
 realm and does not need these commands.
 
-It then checks the realm, client and user and creates whatever is missing. An
-existing client keeps its secret; the species origin is added when missing. For
-an existing user it asks whether to reset the password:
+It prints what it found for the realm, client and user before asking about the
+password, then creates whatever is missing. An existing client keeps its
+secret; the species origin is added when missing. For an existing user it asks
+whether to reset the password:
 
 - **Yes**: generate a new password and print it.
 - **No**: keep the password and print `COCO_PASSWORD=********`.
