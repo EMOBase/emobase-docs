@@ -119,16 +119,18 @@ emobase create species Tcas \
 If the realm and client already exist, use:
 
 ```bash
-emobase keycloak realm credentials --species Tcas --reset-coco-password
+emobase keycloak realm credentials --origin https://tcas.example.org
 ```
 
-It reads the client secret, adds the species origin, resets the `coco` seed
-password and prints the same `KEYCLOAK_*` / `COCO_*` block as `realm create`.
-Use that block when creating the species or filling `migration.env`.
+It lists realms, then clients, then users; use the arrow keys to choose. It
+reads the client secret, adds the species origin, asks whether to reset the
+selected user's password, and prints the same `KEYCLOAK_*` / `COCO_*` block as
+`realm create`. If you decline the reset, `COCO_PASSWORD` is shown as
+`********`.
 
-`--reset-coco-password` changes the seed login. Use
-`--coco-password '<value>'` to set a specific password, and do not reset a realm
-shared with a running old stack.
+Use the flags (`--realm`, `--client-id`, `--coco-username`,
+`--coco-password`, `--reset-coco-password`) for unattended runs. Do not reset a
+realm shared with a running old stack.
 
 ### Share an existing realm
 
