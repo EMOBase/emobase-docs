@@ -71,18 +71,23 @@ credentials, so start infra and the portal there:
 # on the portal host
 emobase up --only infra
 emobase up --only portal
-emobase keycloak config-species Tcas
+emobase keycloak config-species Tcas --origin https://tcas.example.org
 ```
 
-The species argument gives the defaults:
+The species argument sets the realm and client defaults. The origin is always
+explicit: these commands run on the portal host and never read a local species
+checkout.
 
 ```text
 Realm:          emobase-tcas
 Client ID:      emobase-tcas-client
-Species origin: PUBLIC_SERVER from the species .env, else
-                <scheme>://tcas.<portal host>
+Species origin: --origin <species public URL>
 Coco username:  coco
 ```
+
+Use the URL users actually open, for example `https://tcas.example.org`. A
+same-host species created with `emobase create species` configures its own
+realm and does not need these commands.
 
 It then checks the realm, client and user and creates whatever is missing. An
 existing client keeps its secret; the species origin is added when missing. For

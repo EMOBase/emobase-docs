@@ -109,12 +109,12 @@ domain is accepted; no allow-list entry or custom image is required.
 #### 2.2 Create the species realm on a remote portal
 
 There is no portal checkout on this server. The portal, its Keycloak and its
-realms are managed on the portal server. Create the species realm there, or in
-that server's Keycloak admin UI, before you continue:
+realms are managed on the portal server. Create or update the species realm
+there, or in that server's Keycloak admin UI, before you continue:
 
 ```bash
 # on the portal server
-emobase keycloak realm create --species Tcas
+emobase keycloak config-species Tcas --origin https://tcas.example.org
 ```
 
 It prints the realm, client ID, client secret and `coco` password; keep them for
