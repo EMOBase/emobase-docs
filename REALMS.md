@@ -114,6 +114,22 @@ emobase create species Tcas \
 
 `portal/scripts/create-realm.sh` is the lower-level fallback.
 
+### Read an existing realm's credentials
+
+If the realm and client already exist, use:
+
+```bash
+emobase keycloak realm credentials --species Tcas --reset-coco-password
+```
+
+It reads the client secret, adds the species origin, resets the `coco` seed
+password and prints the same `KEYCLOAK_*` / `COCO_*` block as `realm create`.
+Use that block when creating the species or filling `migration.env`.
+
+`--reset-coco-password` changes the seed login. Use
+`--coco-password '<value>'` to set a specific password, and do not reset a realm
+shared with a running old stack.
+
 ### Share an existing realm
 
 To let a species use a realm that already exists, for example
