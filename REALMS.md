@@ -71,7 +71,8 @@ credentials, so start infra and the portal there:
 # on the portal host
 emobase up --only infra
 emobase up --only portal
-emobase keycloak config-species Tcas --origin https://tcas.example.org
+emobase keycloak config-species Tcas \
+  --origin https://tcas.example.org --print-create
 ```
 
 The species argument sets the realm and client defaults. The origin is always
@@ -112,8 +113,9 @@ COCO_PASSWORD=...
 remains for an explicit new realm and refuses an existing one unless
 `--rotate-secret` is passed.
 
-The command also prints a ready-to-run `emobase create species ...` line with
-the generated values. Copy that line to the species server.
+With `--print-create`, the command also prints a ready-to-run
+`emobase create species ...` line with the generated values. Copy that line to
+the species server.
 
 Then create the species with those values:
 

@@ -114,10 +114,12 @@ there, or in that server's Keycloak admin UI, before you continue:
 
 ```bash
 # on the portal server
-emobase keycloak config-species Tcas --origin https://tcas.example.org
+emobase keycloak config-species Tcas \
+  --origin https://tcas.example.org --print-create
 ```
 
-It prints the realm, client ID, client secret and `coco` password; keep them for
+It prints the realm, client ID, client secret and `coco` password, plus a
+ready-to-run `emobase create species` command; keep them for
 [Step 3](#step-3-create-the-species). This server only needs the portal URL,
 which `create species` stores as `PORTAL_SERVER`:
 
