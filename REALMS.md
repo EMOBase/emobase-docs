@@ -122,25 +122,23 @@ emobase create species Tcas \
 
 `portal/scripts/create-realm.sh` is the lower-level fallback.
 
-### Browse or repair one value
+### Inspecting existing realms
 
-`config-species` is the normal create-or-repair command. Use
-`realm credentials` when you only want to inspect existing realms, clients and
-users:
+`config-species` is the only documented setup path; it creates what is missing
+without rotating existing values. To read realm, client or user names, use the
+portal Keycloak admin console. If the names differ from the species defaults,
+pass them explicitly:
 
 ```bash
-emobase keycloak realm credentials --origin https://tcas.example.org
+emobase keycloak config-species Tcas \
+  --realm <realm> \
+  --client-id <client-id> \
+  --coco-username <user> \
+  --origin https://tcas.example.org
 ```
 
-It lists realms, then clients, then users; use the arrow keys to choose. It
-reads the client secret, adds the species origin, asks whether to reset the
-selected user's password, and prints the same `KEYCLOAK_*` / `COCO_*` block as
-`config-species`. If you decline the reset, `COCO_PASSWORD` is shown as
-`********`.
-
-Use the flags (`--realm`, `--client-id`, `--coco-username`,
-`--coco-password`, `--reset-coco-password`) for unattended runs. Do not reset a
-realm shared with a running old stack.
+Do not reset a password that a running old stack still uses; pass
+`--coco-password '<value>'` to choose a known value instead.
 
 ### Share an existing realm
 
