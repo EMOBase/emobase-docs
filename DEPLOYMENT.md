@@ -123,20 +123,8 @@ With a local portal checkout, this generates the realm, client, secret and
 `emobase bootstrap` creates the realm.
 
 On a species-only server, run the `emobase create species` command printed in
-2.2. It includes the portal URL, realm and credentials. If you did not keep it,
-the equivalent is:
-
-```bash
-emobase create species Tcas \
-  --portal-server https://portal.example.org \
-  --public-server https://tcas.example.org \
-  --keycloak-realm emobase-tcas \
-  --keycloak-client-id emobase-tcas-client \
-  --keycloak-client-secret '<client secret>' \
-  --coco-password '<seed password>'
-```
-
-A remote species consumes the realm and does not call the Keycloak admin API.
+2.2. It includes the portal URL, realm and credentials. A remote species
+consumes the realm and does not call the Keycloak admin API.
 
 ### Step 4: Bootstrap
 
