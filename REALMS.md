@@ -214,6 +214,14 @@ COCO_PASSWORD=...
   portal, where Compose falls back to the public URL.
 - There is no realm mode and no admin credential in the species `.env`.
 
+### Seed password
+
+`COCO_PASSWORD` is the permanent seed password for the realm. It is stored in
+the `.env` of every checkout that uses the realm, so treat it as a secret. If
+the stored value no longer works, restore it on the portal host with
+`emobase credential reset <stack>`; on a species-only host without Keycloak
+admin access, reset it in the Keycloak admin console.
+
 ## Client requirements
 
 A species client must be:

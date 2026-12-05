@@ -56,9 +56,10 @@ emobase doctor --live
 emobase credential show portal
 ```
 
-The seed password is temporary, so Keycloak asks for a new one on the first
-sign-in; use the password recorded when the realm was created. BLAST returns
-`502` until the first release has built databases.
+The seed password is permanent and stored in `.env` for support access. Print
+it with `emobase credential show portal`; if it no longer works, restore it with
+`emobase credential reset portal`. BLAST returns `502` until the first release
+has built databases.
 
 ## Build from source
 
