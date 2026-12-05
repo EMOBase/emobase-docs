@@ -222,6 +222,10 @@ the stored value no longer works, restore it on the portal host with
 `emobase credential reset <stack>`; on a species-only host without Keycloak
 admin access, reset it in the Keycloak admin console.
 
+The seed user is created with placeholder email and profile names so Keycloak
+does not stop the first login at `VERIFY_PROFILE`. Sign in with the username
+`coco`, not the placeholder email.
+
 ## Client requirements
 
 A species client must be:
