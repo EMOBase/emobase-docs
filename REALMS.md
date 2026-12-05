@@ -167,6 +167,33 @@ realm by default.
 Then create the species with the portal realm, client, secret and seed
 credentials. Using the same realm means the same user pool and login session.
 
+## Species coordinators and portal uploads
+
+A community coordinator (coco) may need two accounts: one in the species realm
+to sign in to the species site, and one in the portal realm to upload data
+through the portal. Provision both with one command on the portal host:
+
+```bash
+emobase keycloak add-coordinator Tcas --email jdoe@example.org
+```
+
+The species realm defaults to `emobase-tcas`; pass `--realm` for a shared or
+custom realm. The command always creates the account in both realms, using the
+email as the Keycloak username in each. If both realms are the same, it creates
+one account.
+
+The email is required because emobase-genomics records the token's `email`
+claim as the uploader in its audit fields. Both accounts receive the same
+**permanent** password. A temporary password would be changed at first sign-in
+in one realm only and leave the two accounts out of sync. New users receive the
+realm default role, which is what the genomics upload API requires; no extra
+Keycloak roles are granted.
+
+Existing accounts are never reset implicitly. If the user already exists in
+either realm, the command stops. Pass `--reset-password` to set a new shared
+password, or pass `--password '<value>'` to set a known one. `--yes` skips the
+email and password prompts, so pass `--email` in unattended runs.
+
 ## What a species stores
 
 ```dotenv
