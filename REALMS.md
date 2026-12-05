@@ -226,6 +226,9 @@ The seed user is created with placeholder email and profile names so Keycloak
 does not stop the first login at `VERIFY_PROFILE`. Sign in with the username
 `coco`, not the placeholder email.
 
+`emobase credential show` reports `temporary` while Keycloak still requires a
+password change; it leaves the state blank otherwise.
+
 ## Client requirements
 
 A species client must be:
