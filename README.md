@@ -7,8 +7,7 @@ Directus content. MySQL and Elasticsearch run once per server in
 stacks share the same Keycloak.
 
 This repository holds the cross-repository documentation for EMOBase
-deployments. Each repository keeps its own README and `INIT.md`; use those for
-one stack without the CLI.
+deployments.
 
 | Document | Contents |
 | --- | --- |
@@ -18,9 +17,6 @@ one stack without the CLI.
 | [Backups](BACKUP.md) | What to back up across the stacks and the restore order |
 | [Troubleshooting](TROUBLESHOOTING.md) | Symptoms, checks and reset caveats |
 | [Realm model](REALMS.md) | Keycloak ownership, realm creation, sharing and credential checks |
-| [Infra init reference](https://github.com/EMOBase/emobase-infra/blob/main/INIT.md) | Standalone `emobase-infra/init.sh` prompts, flags and output |
-| [Portal init reference](https://github.com/EMOBase/emobase-portal-deploy/blob/main/INIT.md) | Standalone `emobase-portal-deploy/init.sh` prompts, flags and output |
-| [Species init reference](https://github.com/EMOBase/emobase-deploy/blob/dev/INIT.md) | Standalone `emobase-deploy/init.sh` prompts, flags and output |
 
 ## Repositories
 
@@ -33,7 +29,3 @@ one stack without the CLI.
 | [`emobase-portal-web`](https://github.com/EMOBase/emobase-portal-web) | Portal web UI image source |
 | [`emobase-web`](https://github.com/EMOBase/emobase-web) | Species web UI image source |
 | [`emobase-genomics`](https://github.com/EMOBase/emobase-genomics) | Genomics API and worker image source |
-
-The deployment guide uses `emobase` for the cross-repository flow. Each
-deployment repository keeps its own README and `INIT.md`; use those when you
-want to run a stack without the CLI.
