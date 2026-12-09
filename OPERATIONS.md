@@ -59,13 +59,17 @@ On a species-only server, add `--portal-server https://portal.example.org`.
 emobase update
 ```
 
-This pulls each checkout and its images, runs the portal migrations, restarts
-the stacks and (unless `--skip-smoke`) runs the portal smoke test. The order is
-infra → portal → species, because the portal may add database columns or API
-fields that the species UI expects.
+This pulls each checkout and its images, runs the portal migrations, applies
+species Directus schema changes when `directus/schema.yaml`, the Directus setup
+scripts or the Directus extensions changed, restarts the stacks and (unless
+`--skip-smoke`) runs the portal smoke test. The order is infra → portal →
+species, because the portal may add database columns or API fields that the
+species UI expects. Unchanged Directus configurations are skipped using a
+fingerprint stored in the workspace ledger.
 
 Useful flags: `--only infra|portal|species|<stack>`, `--no-git`,
-`--skip-migrations`, `--skip-smoke`, `--dry-run`. For example,
+`--skip-migrations`, `--skip-smoke`, `--dry-run`. `--skip-migrations` skips
+both portal migrations and Directus schema setup. For example,
 `emobase update --only Tcas` updates one species stack.
 
 A plain `up` does not re-pull a tag that already exists locally; `update` (or
