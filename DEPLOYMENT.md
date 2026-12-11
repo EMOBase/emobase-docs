@@ -132,7 +132,15 @@ species consumes.
 emobase bootstrap
 ```
 
-Bootstrap runs infra → portal (if present) → species.
+Bootstrap runs infra → portal (if present) → species. In detail:
+
+- **Infra:** pull the images and start the stack.
+- **Portal (if present):** pull, create the portal databases
+  (`emobase_genomics` and `keycloak`), run the JBrowse2 setup and the
+  database/Elasticsearch migrations, start Keycloak and create its realm,
+  client and seed user, start the portal, and run its smoke test.
+- **Each species:** create its Directus database, create its realm (same-host
+  portal only), initialise Directus, and start the stack.
 
 `--dry-run` prints every command; `--only infra|portal|species|<stack>`,
 `--no-pull`, `--skip-setup`, `--skip-migrations` and `--skip-smoke` narrow it. A
