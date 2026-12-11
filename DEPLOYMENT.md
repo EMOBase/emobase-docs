@@ -93,7 +93,7 @@ for an external Keycloak.
 
 `PUBLIC_SERVER` must be the exact URL users open, without a trailing path.
 `emobase bootstrap` or `emobase up` starts Keycloak and creates the portal
-database, realm, client and seed user.
+databases, realm, client and seed user.
 
 #### 2.2 Create the species realm on a remote portal
 
