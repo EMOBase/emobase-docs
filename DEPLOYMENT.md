@@ -173,7 +173,7 @@ The portal never calls a species stack; the dependency only runs the other way.
 - [ ] `emobase doctor` reports no errors, and `doctor --live` passes
 - [ ] `KEYCLOAK_PUBLIC_URL` and every site URL are final (TLS proxy in place)
 - [ ] Production uses the `main` branch and `:main` image tags; see
-  [Deployment channels](https://github.com/EMOBase/emobase-cli/blob/main/COMMANDS.md#deployment-channels)
+  [Production and development setups](https://github.com/EMOBase/emobase-cli/blob/main/COMMANDS.md#production-and-development-setups)
 - [ ] `.env` files and the data volumes are covered by a backup plan
 - [ ] JBrowse2 and BLAST work after the first release
 - [ ] Sign-in works on the portal and on each species site
@@ -188,9 +188,9 @@ For updates, URL changes, more species and cleanup, see
 new production deployment already runs the production images.
 
 For a reproducible production deployment, pin a release tag or commit SHA
-instead of a moving branch tag. To run a development channel or switch an
-existing deployment, see the CLI
-[deployment channels](https://github.com/EMOBase/emobase-cli/blob/main/COMMANDS.md#deployment-channels)
+instead of a moving branch tag. To run a development setup or switch an
+existing one, see the CLI
+[production and development setups](https://github.com/EMOBase/emobase-cli/blob/main/COMMANDS.md#production-and-development-setups)
 reference.
 
 ## Without the CLI
