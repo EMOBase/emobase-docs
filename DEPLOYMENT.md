@@ -173,7 +173,7 @@ The portal never calls a species stack; the dependency only runs the other way.
 - [ ] `emobase doctor` reports no errors, and `doctor --live` passes
 - [ ] `KEYCLOAK_PUBLIC_URL` and every site URL are final (TLS proxy in place)
 - [ ] Production uses the `main` branch and `:main` image tags; see
-  [Branches and image tags](#branches-and-image-tags)
+  [Deployment channels](https://github.com/EMOBase/emobase-cli/blob/main/COMMANDS.md#deployment-channels)
 - [ ] `.env` files and the data volumes are covered by a backup plan
 - [ ] JBrowse2 and BLAST work after the first release
 - [ ] Sign-in works on the portal and on each species site
@@ -181,33 +181,17 @@ The portal never calls a species stack; the dependency only runs the other way.
 For updates, URL changes, more species and cleanup, see
 [OPERATIONS.md](OPERATIONS.md). For backups, see [BACKUP.md](BACKUP.md).
 
-## Branches and image tags
+## Production branch and images
 
-- `main` is production. New work starts from `main`; `dev` is the active
-  development branch and is merged into `main` for release.
-- Production deployments checkout `main` and run `:main` images.
-- A development deployment checks out `dev` where that branch exists (for
-  example `emobase-deploy`) and overrides the EMOBase images in `.env` with
-  `:dev`. Repositories without a `dev` branch stay on `main`.
-- `./init.sh` derives the image tag from the checkout: `dev` gets `:dev`,
-  every other branch gets `:main`.
-- Compose fallbacks are `:main` so a production stack stays correct if an
-  image variable is missing. A dev deployment that loses its explicit override
-  falls back to production images.
-- The deployment channel is inferred from the checkouts: all stacks on `main`
-  is the `main` channel; species on `dev` with infra and portal on `main` is
-  the `dev` channel. If stacks disagree (or a checkout is on a feature branch),
-  `emobase doctor` reports one inconsistency warning and waits for you to run
-  `emobase switch main` or `emobase switch dev`.
-- `emobase switch` checks out the channel branch table and aligns rolling
-  EMOBase image tags. Images without a dev build (`portal-web`, `annotation`)
-  stay on `:main` on the `dev` channel; pinned release images and third-party
-  images are left unchanged. Image drift findings are safe fixes for
-  `emobase doctor --fix`. `emobase up` and `emobase update` print the same
-  warnings but continue. `emobase doctor --live` also compares running
-  container images.
-- For a reproducible production deployment, pin a release tag or commit SHA
-  instead of a moving branch tag.
+`emobase create` clones the deployment repositories on `main`, and their
+`init.sh` writes `:main` image tags. Compose fallbacks are also `:main`, so a
+new production deployment already runs the production images.
+
+For a reproducible production deployment, pin a release tag or commit SHA
+instead of a moving branch tag. To run a development channel or switch an
+existing deployment, see the CLI
+[deployment channels](https://github.com/EMOBase/emobase-cli/blob/main/COMMANDS.md#deployment-channels)
+reference.
 
 ## Without the CLI
 
@@ -216,4 +200,4 @@ scripts directly, use that repository's own reference instead of this guide:
 
 - [Infra init reference](https://github.com/EMOBase/emobase-infra/blob/main/INIT.md)
 - [Portal init reference](https://github.com/EMOBase/emobase-portal-deploy/blob/main/INIT.md)
-- [Species init reference](https://github.com/EMOBase/emobase-deploy/blob/dev/INIT.md)
+- [Species init reference](https://github.com/EMOBase/emobase-deploy/blob/main/INIT.md)
