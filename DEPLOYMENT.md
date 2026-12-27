@@ -194,6 +194,11 @@ For updates, URL changes, more species and cleanup, see
 - Compose fallbacks are `:main` so a production stack stays correct if an
   image variable is missing. A dev deployment that loses its explicit override
   falls back to production images.
+- Use `emobase switch main` or `emobase switch dev` to check out the matching
+  branch where it exists, record the stack channel and align its EMOBase image
+  tags. `emobase doctor` warns about image or checkout channel drift; `emobase
+  up` and `emobase update` print the same warnings but continue. `emobase
+  doctor --live` also compares running container images.
 - For a reproducible production deployment, pin a release tag or commit SHA
   instead of a moving branch tag.
 
