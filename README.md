@@ -25,7 +25,7 @@ deployments.
 | [`emobase-cli`](https://github.com/EMOBase/emobase-cli) | `emobase` command that orchestrates the deployment repositories |
 | [`emobase-infra`](https://github.com/EMOBase/emobase-infra) | MySQL and Elasticsearch, one stack per server |
 | [`emobase-portal-deploy`](https://github.com/EMOBase/emobase-portal-deploy) | Multi-species portal, Keycloak, genomics API, JBrowse2 and BLAST |
-| [`emobase-deploy`](https://github.com/EMOBase/emobase-deploy/tree/dev) | Single-species UI, Directus and species services (`dev` branch) |
+| [`emobase-deploy`](https://github.com/EMOBase/emobase-deploy) | Single-species UI, Directus and species services |
 | [`emobase-portal-web`](https://github.com/EMOBase/emobase-portal-web) | Portal web UI image source |
 | [`emobase-web`](https://github.com/EMOBase/emobase-web) | Species web UI image source |
 | [`emobase-genomics`](https://github.com/EMOBase/emobase-genomics) | Genomics API and worker image source |

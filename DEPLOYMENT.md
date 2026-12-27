@@ -9,7 +9,7 @@ using the `emobase` command. Follow the five deployment steps in order.
 | --- | --- | --- |
 | [`emobase-infra`](https://github.com/EMOBase/emobase-infra) | MySQL and Elasticsearch for all stacks on this server | `9202` (Elasticsearch, loopback only) |
 | [`emobase-portal-deploy`](https://github.com/EMOBase/emobase-portal-deploy) | Portal UI, Keycloak, genomics API/workers, JBrowse2, BLAST | `9080` |
-| [`emobase-deploy`](https://github.com/EMOBase/emobase-deploy/tree/dev) | Single-species UI and Directus (`dev` branch) | `9090` |
+| [`emobase-deploy`](https://github.com/EMOBase/emobase-deploy) | Single-species UI and Directus | `9090` |
 
 It clones the checkouts, calls each repository's own `init.sh`, and runs their
 Compose commands in the right order. Every checkout keeps its own `.env` and
@@ -172,13 +172,30 @@ The portal never calls a species stack; the dependency only runs the other way.
 
 - [ ] `emobase doctor` reports no errors, and `doctor --live` passes
 - [ ] `KEYCLOAK_PUBLIC_URL` and every site URL are final (TLS proxy in place)
-- [ ] Image tags are pinned to releases, not moving branch tags
+- [ ] Production uses the `main` branch and `:main` image tags; see
+  [Branches and image tags](#branches-and-image-tags)
 - [ ] `.env` files and the data volumes are covered by a backup plan
 - [ ] JBrowse2 and BLAST work after the first release
 - [ ] Sign-in works on the portal and on each species site
 
 For updates, URL changes, more species and cleanup, see
 [OPERATIONS.md](OPERATIONS.md). For backups, see [BACKUP.md](BACKUP.md).
+
+## Branches and image tags
+
+- `main` is production. New work starts from `main`; `dev` is the active
+  development branch and is merged into `main` for release.
+- Production deployments checkout `main` and run `:main` images.
+- A development deployment checks out `dev` where that branch exists (for
+  example `emobase-deploy`) and overrides the EMOBase images in `.env` with
+  `:dev`. Repositories without a `dev` branch stay on `main`.
+- `./init.sh` derives the image tag from the checkout: `dev` gets `:dev`,
+  every other branch gets `:main`.
+- Compose fallbacks are `:main` so a production stack stays correct if an
+  image variable is missing. A dev deployment that loses its explicit override
+  falls back to production images.
+- For a reproducible production deployment, pin a release tag or commit SHA
+  instead of a moving branch tag.
 
 ## Without the CLI
 
